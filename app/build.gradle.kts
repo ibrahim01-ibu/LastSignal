@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.kotlin.compose)
+    // Compose plugin removed - UI stripped
 }
 
 android {
@@ -13,8 +13,8 @@ android {
         applicationId = "com.bitchat.droid"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 32
-        versionName = "1.7.1"
+        versionCode = 1
+        versionName = "1.0.0-HACKATHON-RELEASE"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -71,9 +71,7 @@ android {
     kotlinOptions {
         jvmTarget = "1.8"
     }
-    buildFeatures {
-        compose = true
-    }
+    // Compose buildFeatures removed - UI stripped
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -89,31 +87,11 @@ android {
 dependencies {
     // Core Android dependencies
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     
-    // Compose
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.compose)
-    
-    // Lifecycle
-    implementation(libs.bundles.lifecycle)
+    // Lifecycle (keep for service lifecycle)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)
-    
-    // Navigation
-    implementation(libs.androidx.navigation.compose)
-    
-    // Permissions
-    implementation(libs.accompanist.permissions)
-
-    // QR
-    implementation(libs.zxing.core)
-    implementation(libs.mlkit.barcode.scanning)
-
-    // CameraX
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.compose)
     
     // Cryptography
     implementation(libs.bundles.cryptography)
@@ -127,27 +105,15 @@ dependencies {
     // Bluetooth
     implementation(libs.nordic.ble)
 
-    // WebSocket
+    // WebSocket (for future relay support)
     implementation(libs.okhttp)
 
-    // Arti (Tor in Rust) Android bridge - custom build from latest source
-    // Built with rustls, 16KB page size support, and onio//un service client
-    // Native libraries are in src/tor/jniLibs/ (extracted from arti-custom.aar)
-    // Only included in tor flavor to reduce APK size for standard builds
-    // Note: AAR is kept in libs/ for reference, but libraries loaded from jniLibs/
-
-    // Google Play Services Location
+    // Google Play Services Location (required for BLE scanning)
     implementation(libs.gms.location)
 
     // Security preferences
     implementation(libs.androidx.security.crypto)
     
-    // EXIF orientation handling for images
-    implementation("androidx.exifinterface:exifinterface:1.3.7")
-    
     // Testing
     testImplementation(libs.bundles.testing)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.bundles.compose.testing)
-    debugImplementation(libs.androidx.compose.ui.tooling)
 }

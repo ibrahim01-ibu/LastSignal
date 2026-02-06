@@ -1,74 +1,59 @@
-# Bitchat Android - Agent Guide
+# LastSignal AI - Agent Guide
 
-This document provides context, architectural insights, and development standards for AI agents working on the Bitchat Android codebase.
+This document provides context, architectural insights, and development standards for AI agents working on the LastSignal AI Android codebase.
 
 ## 1. Project Overview
-**Bitchat** is a decentralized, off-grid communication application focused on privacy and censorship resistance. It utilizes mesh networking (primarily Bluetooth LE and Tor/Arti) to enable peer-to-peer messaging without centralized servers.
+**LastSignal AI** is an emergency triage and distress beacon system designed for disaster scenarios (e.g., building collapses). It utilizes a specialized BLE Mesh protocol to broadcast "Silence Signatures" from trapped victims to rescuers.
 
 **Key Technologies:**
 - **Language:** Kotlin (JVM Target 1.8)
-- **UI Framework:** Jetpack Compose (Material 3)
+- **UI Framework:** Programmatic Android Views (No Compose, No XML Layouts)
 - **Asynchronous:** Kotlin Coroutines & Flow
-- **Networking:** Bluetooth Low Energy (BLE), Tor (Arti Rust bridge), OkHttp
-- **Architecture:** MVVM with Clean Architecture principles
+- **Networking:** Bluetooth Low Energy (BLE) - Custom Flood Protocol
+- **Architecture:** Service-Oriented (MeshForegroundService + LastSignalEngine)
 - **Build System:** Gradle (Kotlin DSL)
 
 ## 2. Architecture & Directory Structure
-The application follows a clean architecture pattern, heavily modularized by feature within the `app` module.
+The application is a "Lite" version of a previous mesh messenger, stripped down to bare-metal reliability components.
 
-**Root Package:** `com.bitchat.android`
+**Root Package:** `com.bitchat.android` (Refactor pending to `com.lastsignal.android`)
 
 | Directory | Purpose |
 |-----------|---------|
-| `ui/` | **Presentation Layer**: Jetpack Compose screens, themes, and ViewModels. |
-| `service/` | **Core Service**: Contains `MeshForegroundService`, managing persistent background connectivity. |
-| `mesh/` | **Mesh Networking**: Logic for peer discovery, advertising, and message routing. |
-| `protocol/` | **Wire Protocol**: Definitions of messages exchanged between peers. |
-| `crypto/` | **Security**: Cryptographic primitives and key management. |
-| `noise/` | **Encryption**: Implementation of the Noise Protocol Framework for secure channels. |
-| `identity/` | **User Identity**: Management of user profiles and public/private keys. |
-| `features/` | **App Features**: Sub-modules for `voice`, `file`, and `media` handling. |
-| `nostr/` | **Relay Integration**: Logic for Nostr protocol integration and relay management. |
-| `geohash/` | **Location**: Utilities for location-based features and geohashing. |
-| `net/` | **Networking**: General network utilities and abstractions. |
+| `ui/` | **Deleted**: UI is handled directly in `DashboardActivity.kt` |
+| `service/` | **Core Service**: `MeshForegroundService` and `LastSignalEngine` (Sensor Logic). |
+| `mesh/` | **Mesh Networking**: `BluetoothMeshService`, `PacketRelayManager`, `MessageHandler`. |
+| `protocol/` | **Wire Protocol**: `BitchatPacket` (Legacy Name) / `LastSignalPacket`. |
+| `crypto/` | **Identity**: Simple peer fingerprinting. |
 
 ## 3. Key Components
 
-### UI Layer (Jetpack Compose)
-- **Activity**: Single-Activity architecture (`MainActivity.kt`).
-- **Navigation**: Jetpack Compose Navigation.
-- **State Management**: `ViewModel` exposing `StateFlow` to Composables.
-- **Theme**: Custom theme definitions in `ui/theme`.
+### Logic Layer
+- **LastSignalEngine**: The heart of the system. Monitors Accelerometer for "Absolute Stillness" (StdDev < 0.05). Triggers `0xFF` broadcasts.
+- **BluetoothMeshService**: Coordinator for BLE transport.
 
-### Networking & Connectivity
-- **MeshForegroundService**: The critical component that keeps the mesh network alive. It manages the lifecycle of BLE scanning/advertising and other transport layers.
-- **BLE Stack**: Located in `mesh/` and `net/`, handles the intricacies of Android Bluetooth interactions.
-- **Tor/Arti**: Integrated via JNI (`jniLibs`) to provide anonymous internet routing where available.
+### Networking
+- **Flood Routing**: Optimized for `0xFF` distress beacons. No complex routing tables.
+- **PacketProcessor**: Handles incoming bytes, flags 0xFF, delegates to EventBus.
+
+### UI Layer
+- **DashboardActivity**: The visualization layer. Draws the Pulse Animation and Victim Radar programmatically.
 
 ## 4. Development Standards
 
 ### Code Style
-- **Kotlin**: Adhere to official Kotlin coding conventions.
-- **Compose**: Use functional components. Hoist state to ViewModels where possible.
-- **Coroutines**: Use `suspend` functions for all I/O operations. strictly avoid blocking the main thread.
-- **Naming**: Clear, descriptive names. Follow standard Android naming patterns (e.g., `*ViewModel`, `*Repository`, `*Screen`).
+- **Kotlin**: Keep it strict and safe.
+- **Minimalism**: No external dependencies unless critical.
+- **Log Hygiene**: `Log.d` is stripped in Release. Use `Log.i` for Life-Safety events.
 
 ### Testing
-- **Unit Tests**: Located in `app/src/test/`. Use for business logic, protocols, and utility testing.
-- **Instrumented Tests**: Located in `app/src/androidTest/`. Use for UI and permission integration testing.
-- **Execution**:
-  - Unit: `./gradlew test`
-  - Instrumented: `./gradlew connectedAndroidTest`
+- **Physical**: Requires 2+ Android Devices to test BLE Mesh.
+- **Simulation**: `LastSignalEngine` has a "Demo Mode" (10s trigger).
 
-## 5. Critical Constraints & Gotchas
-1.  **Permissions**: The app relies heavily on dangerous runtime permissions (Location, Bluetooth Scan/Connect/Advertise, Audio Recording). Always verify permission handling patterns in `MainActivity` or permission wrappers before adding new hardware features.
-2.  **Hardware Dependency**: Features like BLE are difficult to emulate. When writing code for these, focus on robust error handling and defensive programming as hardware behavior can be flaky.
-3.  **Background Limits**: Android enforces strict background execution limits. Network operations intended to persist must be tied to the `MeshForegroundService`.
+## 5. Critical Constraints
+1.  **Battery**: Must run in background. `PowerManager` integration is vital.
+2.  **Safety**: Code must be crash-resilient. `SupervisorJob` is used for all scopes.
 
 ## 6. Common Tasks
 - **Build Debug APK**: `./gradlew assembleDebug`
-- **Lint Check**: `./gradlew lint`
 - **Clean Build**: `./gradlew clean`
-
----
-*Note: This file is intended to assist AI agents in navigating and modifying the codebase efficiently. Always verify context by reading the actual files before making changes.*

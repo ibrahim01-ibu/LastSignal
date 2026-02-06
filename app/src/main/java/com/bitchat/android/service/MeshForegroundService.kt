@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.bitchat.android.MainActivity
 import com.bitchat.android.R
 import com.bitchat.android.mesh.BluetoothMeshService
+import com.bitchat.android.services.LastSignalEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -119,6 +120,7 @@ class MeshForegroundService : Service() {
     private val scope = CoroutineScope(Dispatchers.Default + serviceJob)
     private var isInForeground: Boolean = false
     private var isShuttingDown: Boolean = false
+    private var lastSignalEngine: LastSignalEngine? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -133,6 +135,17 @@ class MeshForegroundService : Service() {
             val created = MeshServiceHolder.getOrCreate(applicationContext)
             Log.i("MeshForegroundService", "Created new BluetoothMeshService via holder")
             MeshServiceHolder.attach(created)
+        }
+        
+        // Initialize and start LastSignalEngine for silence detection
+        val mesh = MeshServiceHolder.meshService
+        if (mesh != null) {
+            lastSignalEngine = LastSignalEngine(applicationContext, mesh)
+            lastSignalEngine?.start()
+            lastSignalEngine?.let { MeshServiceHolder.attachLastSignalEngine(it) }
+            Log.i("MeshForegroundService", "LastSignalEngine started for silence detection")
+        } else {
+            Log.w("MeshForegroundService", "Could not start LastSignalEngine - mesh service not available")
         }
     }
 
@@ -360,6 +373,15 @@ class MeshForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        // Stop LastSignalEngine sensor listener
+        try {
+            lastSignalEngine?.stop()
+            lastSignalEngine = null
+            Log.i("MeshForegroundService", "LastSignalEngine stopped")
+        } catch (e: Exception) {
+            Log.w("MeshForegroundService", "Error stopping LastSignalEngine: ${e.message}")
+        }
+        
         updateJob?.cancel()
         updateJob = null
         // Cancel the service coroutine scope to prevent leaks

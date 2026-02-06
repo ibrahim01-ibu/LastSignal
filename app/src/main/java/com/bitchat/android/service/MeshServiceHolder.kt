@@ -2,6 +2,7 @@ package com.bitchat.android.service
 
 import android.content.Context
 import com.bitchat.android.mesh.BluetoothMeshService
+import com.bitchat.android.services.LastSignalEngine
 
 /**
  * Process-wide holder to share a single BluetoothMeshService instance
@@ -11,6 +12,10 @@ object MeshServiceHolder {
     private const val TAG = "MeshServiceHolder"
     @Volatile
     var meshService: BluetoothMeshService? = null
+        private set
+    
+    @Volatile
+    var lastSignalEngine: LastSignalEngine? = null
         private set
 
     @Synchronized
@@ -51,10 +56,18 @@ object MeshServiceHolder {
         android.util.Log.d(TAG, "Attaching BluetoothMeshService to holder")
         meshService = service
     }
+    
+    @Synchronized
+    fun attachLastSignalEngine(engine: LastSignalEngine) {
+        android.util.Log.d(TAG, "Attaching LastSignalEngine to holder")
+        lastSignalEngine = engine
+    }
 
     @Synchronized
     fun clear() {
         android.util.Log.d(TAG, "Clearing BluetoothMeshService from holder")
         meshService = null
+        lastSignalEngine = null
     }
 }
+

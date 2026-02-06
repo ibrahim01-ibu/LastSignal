@@ -403,9 +403,9 @@ class NoiseEncryptionService(private val context: Context) {
     // MARK: - Packet Signing/Verification
 
     /**
-     * Sign a BitchatPacket using our Ed25519 signing key
+     * Sign a LastSignalPacket using our Ed25519 signing key
      */
-    fun signPacket(packet: com.bitchat.android.protocol.BitchatPacket): com.bitchat.android.protocol.BitchatPacket? {
+    fun signPacket(packet: com.bitchat.android.protocol.LastSignalPacket): com.bitchat.android.protocol.LastSignalPacket? {
         // Create canonical packet bytes for signing
         val packetData = packet.toBinaryDataForSigning() ?: return null
         
@@ -417,9 +417,9 @@ class NoiseEncryptionService(private val context: Context) {
     }
 
     /**
-     * Verify a BitchatPacket signature using the provided public key
+     * Verify a LastSignalPacket signature using the provided public key
      */
-    fun verifyPacketSignature(packet: com.bitchat.android.protocol.BitchatPacket, publicKey: ByteArray): Boolean {
+    fun verifyPacketSignature(packet: com.bitchat.android.protocol.LastSignalPacket, publicKey: ByteArray): Boolean {
         val signature = packet.signature ?: return false
         
         // Create canonical packet bytes for verification (without signature)

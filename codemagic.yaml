@@ -1,0 +1,25 @@
+workflows:
+  lastsignal-hackathon-build:
+    name: LastSignal AI Hackathon Release
+    max_build_duration: 60
+    environment:
+      java: 17
+      flutter: none
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: '*'
+          include: true
+          source: true
+    scripts:
+      - name: Make Gradlew Executable
+        script: chmod +x gradlew
+      - name: Clean and Build Debug APK
+        script: ./gradlew clean assembleDebug
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+    publishing:
+      email:
+        recipients:
+          - your-email@example.com
